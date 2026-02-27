@@ -1,8 +1,6 @@
 # 🗄️ Big Data Cost Simulator
 
-> **IP Paris — Cloud Computing Course**
->
-> A Python-based simulator that estimates the **time**, **CO₂ footprint**, and **monetary cost** of NoSQL queries across five different document-database denormalization strategies (DB1–DB5). Includes a CLI runner (`main.py`), an interactive **Streamlit dashboard** (`app.py`), and a ready-made exam-query test script (`test_cq.py`).
+> **IP Paris — Cloud Computing**  ·  Estimates **time, CO₂, and cost** of NoSQL queries across 5 denormalization strategies (DB1–DB5).
 
 ---
 
@@ -25,63 +23,23 @@ Cloud/
 
 ---
 
-## 🚀 Prerequisites
-
-| Tool       | Version  | Purpose                                   |
-|------------|----------|-------------------------------------------|
-| **Python** | ≥ 3.9    | Runtime                                   |
-| **pip**    | (bundled)| Package installer                         |
-| **Streamlit** | ≥ 1.28 | Interactive dashboard (only for `app.py`) |
-
-> No database is needed — the simulator works entirely with in-memory calculations.
-
----
-
-## ⚙️ Installation & Setup
-
-### 1. Clone the repository
+## ⚙️ Quick Setup
 
 ```bash
-git clone https://github.com/<your-username>/IP_Paris.git
-cd IP_Paris/Cloud
-```
-
-### 2. (Recommended) Create a virtual environment
-
-```bash
-python -m venv .venv
-
-# Windows (PowerShell)
-.\.venv\Scripts\Activate.ps1
-
-# Windows (cmd)
-.\.venv\Scripts\activate.bat
-
-# macOS / Linux
-source .venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
+git clone https://github.com/Youssef-ADOUIRI/Cloud-Cost-Simulation.git
+cd Cloud-Cost-Simulation/Cloud
 pip install streamlit
 ```
 
-> `streamlit` is the only external dependency. Every other module (`json`, `math`, `os`, `sys`, `io`, `contextlib`) is part of the Python standard library.
-
-### 4. Create your `settings.json`
+A working `settings.json` is already included. To customize it, copy the annotated template and remove the `//` comments (plain JSON doesn't allow them):
 
 ```bash
-# Copy the annotated template
 cp settings_template.jsonc settings.json
 ```
 
-Then **open `settings.json`** and:
+Edit `settings.json` to match your scenario.
 
-1. **Remove all comment lines** (lines starting with `//`) — plain JSON does not allow comments.
-2. Edit DB config, collection parameters, statistics, and queries to match your scenario.
-
-A valid `settings.json` is already provided in the repository with a default configuration, so you can skip this step if you just want to test the project.
+> **Requirements:** Python ≥ 3.9. No database needed — everything runs in-memory.
 
 ---
 
@@ -193,9 +151,7 @@ CQ2      Unicast      Index Scan (IDC)     1           400      ...         ... 
 CQ3      Broadcast    Index Scan (IDW)  1000       100,000      ...         ...          ...
 ```
 
-> **Note:** CQ3's `HAVING NB > 10000` post-aggregation filter (selectivity 1/100) is not yet modeled automatically; the join currently receives all 100,000 groups instead of the expected 1,000.
 
----
 
 ## 📐 Query Format Reference (`settings.json`)
 
@@ -493,4 +449,4 @@ result = run_silent(sim.calculate_cost, selected_q, query_obj)
 
 ## 📄 License
 
-This project is part of the **IP Paris Cloud Computing** curriculum. It is intended for educational purposes only.
+This project is part of the **IP Paris Cloud Infrastructure** course. It is intended for educational purposes only.
