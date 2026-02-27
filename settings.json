@@ -1,0 +1,81 @@
+{
+    "db_config": "DB1",
+    "nb_servers": 1000,
+    "statistics": {
+        "nb_clients": 10000000,
+        "nb_products": 100000,
+        "nb_order_lines": 4000000000,
+        "nb_warehouses": 200,
+        "avg_categories": 2,
+        "nb_brands": 5000,
+        "nb_apple_products": 50,
+        "nb_dates": 365,
+        "orders_per_client": 100,
+        "products_per_client": 20,
+        "nb_stock_per_product": 200,
+        "nb_ol_per_product": 40000
+    },
+    "Product": {
+        "nb_values": 100000,
+        "Sharding": "IDP",
+        "index": [
+            "IDP"
+        ],
+        "statistics": {
+            "brand_apple": "50/100000"
+        }
+    },
+    "OrderLine": {
+        "nb_values": 4000000000,
+        "Sharding": "IDC",
+        "index": [
+            "IDC",
+            "IDP"
+        ],
+        "statistics": {}
+    },
+    "Stock": {
+        "nb_values": 20000000,
+        "Sharding": [
+            "IDP"
+        ],
+        "index": [
+            "IDW"
+        ],
+        "statistics": {}
+    },
+    "Warehouse": {
+        "nb_values": 200,
+        "Sharding": "IDW",
+        "index": [
+            "IDW"
+        ],
+        "statistics": {}
+    },
+    "Client": {
+        "nb_values": 10000000,
+        "Sharding": "IDC",
+        "index": [
+            "IDC"
+        ],
+        "statistics": {}
+    },
+    "queries": {
+        "q1": {
+            "collection": "Stock",
+            "join": {
+                "collection": "Product",
+                "filters": {},
+                "projections": {
+                    "name": 1
+                }
+            },
+            "projections": {
+                "IDP": 1,
+                "quantity": 1
+            },
+            "filters": {},
+            "frequency": 1000
+        }
+    }
+}

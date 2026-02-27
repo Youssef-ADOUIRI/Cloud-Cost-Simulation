@@ -1,0 +1,72 @@
+
+
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "IDP": {
+      "type": "integer"
+    },
+    "name": {
+      "type": "string"
+    },
+    "price": {
+      "type": "number"
+    },
+    "brand": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "image_url": {
+      "type": "string"
+    },
+    "categories": {
+      "type": "array",
+      "items": [
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "supplier": {
+      "type": "object",
+      "properties": {
+        "IDS": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "SIRET": {
+          "type": "integer"
+        },
+        "headOffice": {
+          "type": "string"
+        },
+        "Revenue": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "IDS",
+        "name",
+        "SIRET",
+        "headOffice",
+        "Revenue"
+      ]
+    }
+  },
+  "required": [
+    "IDP",
+    "name",
+    "price",
+    "brand",
+    "description",
+    "image_url",
+    "categories",
+    "supplier"
+  ]
+}
+

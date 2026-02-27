@@ -1,0 +1,214 @@
+// ============================================================
+// settings_template.jsonc — Reference for settings.json
+// ============================================================
+// Copy this file to settings.json and fill in your values.
+// Remove all comments (// lines) — plain JSON doesn't allow them.
+// ============================================================
+{
+    // ── Global Configuration ─────────────────────────────────
+    // Which document model to use (DB1–DB5):
+    //   DB1: Prod{[Cat],Supp}, St, Wa, OL, Cl        (all separate, categories+supplier embedded in Product)
+    //   DB2: Prod{[Cat],Supp,[St]}, Wa, OL, Cl        (Stock embedded in Product)
+    //   DB3: St{Prod{[Cat],Supp}}, Wa, OL, Cl          (Product embedded in Stock)
+    //   DB4: St, Wa, OL{Prod{[Cat],Supp}}, Cl          (Product embedded in OrderLine)
+    //   DB5: Prod{[Cat],Supp,[OL]}, St, Wa, Cl         (OrderLine embedded in Product)
+    "db_config": "DB1",
+    // Number of servers in the distributed cluster
+    "nb_servers": 1000,
+    // ── Business Statistics ──────────────────────────────────
+    // These values drive selectivity estimation & document counts
+    "statistics": {
+        "nb_clients": 10000000, // 10^7 — total clients
+        "nb_products": 100000, // 10^5 — total products
+        "nb_order_lines": 4000000000, // 4×10^9 — total order lines
+        "nb_warehouses": 200, // total warehouses
+        "avg_categories": 2, // avg categories per product (1–5)
+        "nb_brands": 5000, // distinct brands
+        "nb_apple_products": 50, // products with brand="apple"
+        "nb_dates": 365, // distinct order dates (1 year)
+        "orders_per_client": 100, // avg orders per client
+        "products_per_client": 20, // avg distinct products per client
+        "nb_stock_per_product": 200, // stock entries per product (= nb_warehouses)
+        "nb_ol_per_product": 40000 // order lines per product
+    },
+    // ══════════════════════════════════════════════════════════
+    // COLLECTION SETTINGS
+    // ══════════════════════════════════════════════════════════
+    // One block per collection. Each block configures:
+    //   nb_values  — total documents in this collection
+    //   Sharding   — field(s) used as the sharding key (string or array)
+    //                If a query filters on ALL sharding keys → Unicast (1 server)
+    //                Otherwise → Broadcast (all servers)
+    //   index      — array of indexed fields
+    //                If a query filters on an indexed field → Index Scan
+    //                Otherwise → Full Scan
+    //   statistics — optional selectivity hints: "field_value": "count/total"
+    // ── Product ──────────────────────────────────────────────
+    // Fields: IDP (integer), name (string), price (number),
+    //         brand (string), description (long_string), image_url (string)
+    // Embedded: categories[title], supplier{IDS, name, SIRET, headOffice, Revenue}
+    "Product": {
+        "nb_values": 100000,
+        "Sharding": "IDP",
+        "index": [
+            "IDP"
+        ],
+        "statistics": {
+            "brand_apple": "50/100000" // 50 products out of 100K have brand=apple
+        }
+    },
+    // ── OrderLine ────────────────────────────────────────────
+    // Fields: IDC (integer), IDP (integer), date (date),
+    //         quantity (integer), deliveryDate (date),
+    //         comment (long_string), grade (integer)
+    "OrderLine": {
+        "nb_values": 4000000000,
+        "Sharding": "IDC",
+        "index": [
+            "IDC",
+            "IDP"
+        ],
+        "statistics": {}
+    },
+    // ── Stock ────────────────────────────────────────────────
+    // Fields: IDP (integer), IDW (integer),
+    //         quantity (integer), location (string)
+    "Stock": {
+        "nb_values": 20000000,
+        "Sharding": [
+            "IDP"
+        ],
+        "index": [
+            "IDW"
+        ],
+        "statistics": {}
+    },
+    // ── Warehouse ────────────────────────────────────────────
+    // Fields: IDW (integer), address (string), capacity (integer)
+    "Warehouse": {
+        "nb_values": 200,
+        "Sharding": "IDW",
+        "index": [
+            "IDW"
+        ],
+        "statistics": {}
+    },
+    // ── Client ───────────────────────────────────────────────
+    // Fields: IDC (integer), ln (string), fn (string),
+    //         address (string), nationality (string),
+    //         birthDate (date), email (string)
+    "Client": {
+        "nb_values": 10000000,
+        "Sharding": "IDC",
+        "index": [
+            "IDC"
+        ],
+        "statistics": {}
+    },
+    // ══════════════════════════════════════════════════════════
+    // QUERIES
+    // ══════════════════════════════════════════════════════════
+    // Each query has a unique ID (e.g. "q1", "q2", ...).
+    "queries": {
+        // ── Example 1: Simple filter query ───────────────────
+        // SELECT name, price FROM Product WHERE brand = 'apple'
+        "q1": {
+            "collection": "Product",
+            "filters": {
+                "brand": "apple"
+            },
+            "projections": {
+                "name": 1,
+                "price": 1
+            },
+            "frequency": 1000
+        },
+        // ── Example 2: Filter + Join ─────────────────────────
+        // SELECT S.IDP, S.quantity, P.name
+        // FROM Stock S JOIN Product P ON S.IDP = P.IDP
+        // WHERE S.IDW = 'W1'
+        "q2": {
+            "collection": "Stock",
+            "filters": {
+                "IDW": "W1"
+            },
+            "projections": {
+                "IDP": 1,
+                "quantity": 1
+            },
+            "frequency": 500,
+            "join": {
+                "collection": "Product",
+                "filters": {
+                    "IDP": "$IDP" // $field = reference from outer query
+                },
+                "projections": {
+                    "name": 1
+                }
+            }
+        },
+        // ── Example 3: Aggregation (GROUP BY) ────────────────
+        // SELECT IDP, SUM(quantity) AS NB
+        // FROM OrderLine
+        // GROUP BY IDP
+        "q3": {
+            "collection": "OrderLine",
+            "filters": {},
+            "projections": {
+                "IDP": 1,
+                "quantity": 1
+            },
+            "frequency": 100,
+            "group": {
+                "group_key": "IDP", // field to GROUP BY
+                "aggregations": { // alias → source field
+                    "NB": "quantity" // SUM(quantity) AS NB
+                }
+            }
+        },
+        // ── Example 4: Aggregation + Join ────────────────────
+        // SELECT P.name, P.price, OL.NB
+        // FROM Product P JOIN (
+        //    SELECT IDP, SUM(quantity) AS NB FROM OrderLine
+        //    GROUP BY IDP
+        // ) OL ON P.IDP = OL.IDP
+        "q4": {
+            "collection": "OrderLine",
+            "filters": {},
+            "projections": {
+                "IDP": 1,
+                "quantity": 1
+            },
+            "frequency": 1,
+            "group": {
+                "group_key": "IDP",
+                "aggregations": {
+                    "NB": "quantity"
+                }
+            },
+            "join": {
+                "collection": "Product",
+                "filters": {
+                    "IDP": "$IDP"
+                },
+                "projections": {
+                    "name": 1,
+                    "price": 1
+                }
+            }
+        },
+        // ── Example 5: Client order history ──────────────────
+        // SELECT IDP, quantity FROM OrderLine WHERE IDC = 'C1'
+        "q5": {
+            "collection": "OrderLine",
+            "filters": {
+                "IDC": "C1"
+            },
+            "projections": {
+                "IDP": 1,
+                "quantity": 1
+            },
+            "frequency": 10000
+        }
+    }
+}
